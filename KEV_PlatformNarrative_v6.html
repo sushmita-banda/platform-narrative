@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Platform Narrative</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:      #0d1420;
+    --surface: #121829;
+    --card:    #1a2440;
+    --card2:   #1f2d50;
+    --border:  #2a3a5c;
+    --green:   #1e8950;
+    --green-lt:#25a862;
+    --blue:    #6b7ba8;
+    --blue-lt: #8b9dc3;
+    --text:    #e8ecf4;
+    --muted:   #8b9dc3;
+    --white:   #ffffff;
+  }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .header { background: var(--surface); border-bottom: 3px solid var(--green); padding: 28px 44px 22px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; color: var(--white); margin-bottom: 5px; }
+  .header p  { font-size: 13px; color: var(--muted); max-width: 540px; line-height: 1.6; }
+  .stats { display: flex; flex-shrink: 0; }
+  .stat { padding: 8px 20px; text-align: center; border-left: 1px solid var(--border); }
+  .stat:first-child { border-left: none; }
+  .stat-num   { font-size: 24px; font-weight: 900; color: var(--green-lt); line-height: 1; }
+  .stat-label { font-size: 9px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+
+  .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 44px; overflow-x: auto; }
+  .tab { padding: 11px 16px; font-size: 11px; font-weight: 700; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; color: var(--muted); transition: all 0.2s; user-select: none; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tab.active { color: var(--white); border-bottom-color: var(--green); }
+  .tab:hover  { color: var(--blue-lt); }
+
+  .content { padding: 24px 44px 44px; max-width: 1300px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .sec-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--green); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+  /* CONTEXT */
+  .four-col { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .ctx-card { background: var(--card); border-radius: 10px; padding: 20px; border-top: 4px solid; }
+  .ctx-card.c-blue   { border-top-color: #3b82f6; }
+  .ctx-card.c-orange { border-top-color: #f97316; }
+  .ctx-card.c-amber  { border-top-color: #f59e0b; }
+  .ctx-card.c-green  { border-top-color: var(--green); }
+  .ctx-card h3 { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
+  .ctx-card.c-blue   h3 { color: #60a5fa; }
+  .ctx-card.c-orange h3 { color: #fb923c; }
+  .ctx-card.c-amber  h3 { color: #fcd34d; }
+  .ctx-card.c-green  h3 { color: var(--green-lt); }
+  .ctx-card ul { list-style: none; }
+  .ctx-card li { font-size: 12.5px; color: var(--blue-lt); padding: 6px 0; border-bottom: 1px solid var(--border); line-height: 1.5; }
+  .ctx-card li:last-child { border-bottom: none; }
+  .ctx-card li strong { color: var(--white); }
+
+  /* ECOSYSTEM */
+  .eco-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .eco-col-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--green); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .tier-block { margin-bottom: 20px; }
+  .tier-name { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px; }
+  .eco-cards { display: flex; flex-direction: column; gap: 8px; }
+  .eco-card { background: var(--card); border-radius: 8px; padding: 12px 14px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .eco-card.retiring { opacity: 0.45; }
+  .eco-name { display: flex; align-items: baseline; gap: 8px; }
+  .eco-card h4 { font-size: 12.5px; font-weight: 700; color: var(--white); }
+  .eco-price { font-size: 11px; font-weight: 600; color: var(--green-lt); }
+  .eco-tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .etag { font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 100px; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+  .etag.na    { background: rgba(37,99,235,0.2);  color: #93c5fd; border: 1px solid rgba(37,99,235,0.35); }
+  .etag.emea  { background: rgba(5,150,105,0.2);  color: #6ee7b7; border: 1px solid rgba(5,150,105,0.35); }
+  .etag.apac  { background: rgba(217,119,6,0.2);  color: #fcd34d; border: 1px solid rgba(217,119,6,0.35); }
+  .etag.fr    { background: rgba(219,39,119,0.2); color: #f9a8d4; border: 1px solid rgba(219,39,119,0.35); }
+  .etag.ret   { background: rgba(220,38,38,0.2);  color: #fca5a5; border: 1px solid rgba(220,38,38,0.35); }
+  .eco-legend { margin-top: 20px; font-size: 11px; color: var(--muted); display: flex; gap: 20px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--border); }
+  .eco-legend span { font-weight: 700; color: var(--blue-lt); }
+
+  /* PLATFORM */
+  .matrix-block { margin-bottom: 32px; }
+  .matrix-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+  .matrix { width: 100%; border-collapse: collapse; }
+  .matrix th { background: var(--card2); color: var(--muted); font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; padding: 6px 7px; border: 1px solid var(--border); text-align: center; line-height: 1.3; }
+  .matrix th.row-h { text-align: left; min-width: 200px; background: var(--surface); color: var(--blue-lt); font-size: 9.5px; }
+  .matrix td { padding: 7px 5px; border: 1px solid var(--border); text-align: center; background: var(--card); }
+  .matrix td.label { text-align: left; padding: 8px 12px; background: var(--surface); color: var(--text); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .avail { color: #a78bfa; font-size: 14px; font-weight: 700; }
+  .suite-mis { display: block; font-size: 10px; font-weight: 400; color: var(--muted); margin-top: 4px; white-space: normal; line-height: 1.5; }
+  .matrix td.sub  { font-size: 10.5px; font-weight: 400; color: var(--muted); }
+  .check { color: var(--green-lt); font-size: 15px; font-weight: 700; }
+  .primary { color: var(--green-lt); font-size: 17px; font-weight: 900; }
+  .secondary { color: var(--blue-lt); font-size: 13px; }
+  .competing-note { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #f97316; margin-left: 6px; }
+  .tier-group td { background: rgba(30,137,80,0.04); }
+  .matrix-note { font-size: 11px; color: var(--muted); margin-top: 8px; font-style: italic; }
+  .matrix-note strong { color: var(--green-lt); }
+  /* tier section rows */
+  .matrix tr.tier-header td { background: var(--surface); color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; padding: 6px 14px; border-color: var(--border); }
+
+  /* WHERE I CONTRIBUTED */
+  .pmm-row1 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+  .pmm-row2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+  @media (max-width: 960px) {
+    .header { flex-direction: column; align-items: flex-start; padding: 20px; }
+    .content { padding: 20px; }
+    .four-col, .pmm-row1, .pmm-row2 { grid-template-columns: 1fr 1fr; }
+    .eco-layout { grid-template-columns: 1fr; }
+    .tabs { padding: 0 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Building a Platform Narrative</h1>
+    <p>Across an acquisition-driven portfolio — products, geographies, teams, and customer segments.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">25+</div><div class="stat-label">Years of acquisitions</div></div>
+    <div class="stat"><div class="stat-num">20+</div><div class="stat-label">Product portfolio</div></div>
+    <div class="stat"><div class="stat-num">1</div><div class="stat-label">Platform vision</div></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('context',this)">Context</div>
+  <div class="tab" onclick="showTab('ecosystem',this)">The Ecosystem</div>
+  <div class="tab" onclick="showTab('platform',this)">The Platform</div>
+  <div class="tab" onclick="showTab('pmm',this)">Where PMM Comes In</div>
+  <div class="tab" onclick="showTab('market',this)">Market Entry Learnings</div>
+</div>
+
+<div class="content">
+
+<!-- ── CONTEXT ── -->
+<div id="panel-context" class="panel active">
+  <div class="four-col">
+
+    <div class="ctx-card c-blue">
+      <h3>How We Got Here</h3>
+      <ul>
+        <li>A portfolio built through <strong>25+ years of acquisitions</strong> — not organic development</li>
+        <li>Each acquisition came with its own <strong>team, codebase, customer base, and brand identity</strong></li>
+        <li>Products did not talk to each other. <strong>Integration was the long-term platform bet</strong></li>
+        <li>The mandate: <strong>build a unified story from disconnected parts</strong></li>
+      </ul>
+    </div>
+
+    <div class="ctx-card c-orange">
+      <h3>Internal Complexity</h3>
+      <ul>
+        <li><strong>Two business models</strong> running in parallel — perpetual license and SaaS/cloud, with different buyers and migration paths</li>
+        <li>Multiple teams — product, CS, sales, professional services — <strong>each operating differently</strong></li>
+        <li>Every acquisition brings <strong>churn risk</strong> — customers who didn't choose the new direction may not stay</li>
+        <li>Older products needed to be <strong>modernized to remain competitive</strong> — while continuing to invest in and retain the existing user base</li>
+        <li>Legacy products in active retirement, each with its own <strong>migration narrative</strong></li>
+      </ul>
+    </div>
+
+    <div class="ctx-card c-amber">
+      <h3>Geographic Complexity</h3>
+      <ul>
+        <li><strong>3 regions</strong> — North America, EMEA, APAC — each at a different state of maturity and buyer behavior</li>
+        <li>Some products were region-specific. <strong>Every market needed its own GTM</strong></li>
+        <li>Some markets were entered too quickly — <strong>reputation recovery running alongside growth</strong></li>
+        <li>Regional campaigns required <strong>localization, not just translation</strong></li>
+      </ul>
+    </div>
+
+    <div class="ctx-card c-green">
+      <h3>The PMM Challenge</h3>
+      <ul>
+        <li><strong>The platform story didn't exist</strong> — it had to be built from scratch, across incoherent acquired parts, in <strong>3 regions each at a different state of maturity</strong></li>
+        <li><strong>No inherited playbook.</strong> Every process was built, not received</li>
+        <li>Sales was pitching "the platform" with <strong>one pitch across segments that each needed a different narrative</strong></li>
+        <li>PMM was the <strong>connective tissue</strong> across every team, region, and touchpoint</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── ECOSYSTEM ── -->
+<div id="panel-ecosystem" class="panel">
+
+  <div class="eco-layout">
+
+    <div>
+      <div class="eco-col-label">MIS Products</div>
+
+      <div class="tier-block">
+        <div class="tier-name">Enterprise / Large Commercial &amp; Specialized</div>
+        <div class="eco-cards">
+          <div class="eco-card">
+            <div class="eco-name"><h4>Enterprise Commercial MIS</h4><span class="eco-price">$20M+</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span></div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-name"><h4>Enterprise Mailing MIS</h4><span class="eco-price">$20M+</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span></div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-name"><h4>Publication MIS</h4><span class="eco-price">$15M+</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tier-block">
+        <div class="tier-name">Midmarket / SMB</div>
+        <div class="eco-cards">
+          <div class="eco-card">
+            <div class="eco-name"><h4>Midmarket Print MIS A</h4><span class="eco-price">$5M–$20M</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-name"><h4>Midmarket Print MIS B</h4><span class="eco-price">$5M–$20M</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-name"><h4>Commercial &amp; Specialty MIS</h4><span class="eco-price">$5M–$10M</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span></div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-name"><h4>Midmarket Cloud MIS</h4><span class="eco-price">$3M–$15M</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tier-block">
+        <div class="tier-name">Entry-Level / Small Business</div>
+        <div class="eco-cards">
+          <div class="eco-card">
+            <div class="eco-name"><h4>Quick Print MIS</h4><span class="eco-price">$1M–$5M</span></div>
+            <div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div>
+          </div>
+          <div class="eco-card">
+            <div class="eco-name"><h4>France-Based MIS</h4></div>
+            <div class="eco-tags"><span class="etag fr">French-Speaking</span></div>
+          </div>
+          <div class="eco-card retiring">
+            <div class="eco-name"><h4>Germany MIS (Legacy)</h4></div>
+            <div class="eco-tags"><span class="etag ret">Retiring</span><span class="etag emea">EMEA</span></div>
+          </div>
+          <div class="eco-card retiring">
+            <div class="eco-name"><h4>Midmarket SMB MIS (Legacy)</h4></div>
+            <div class="eco-tags"><span class="etag ret">Retiring</span><span class="etag emea">EMEA</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="eco-legend">
+        <div><span>NA</span> — North America</div>
+        <div><span>EMEA</span> — Europe, Middle East &amp; Africa</div>
+        <div><span>APAC</span> — Asia Pacific</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="eco-col-label">Point Solutions</div>
+      <div class="eco-cards">
+        <div class="eco-card"><h4>eCommerce Storefront</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Cross-Channel Marketing</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Variable Data Print</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Advanced Estimating</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Production Scheduling</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Data Collection</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Layout &amp; Imposition</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Shipping Automation</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>Fulfillment</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+        <div class="eco-card"><h4>CRM &amp; Sales Data</h4><div class="eco-tags"><span class="etag na">NA</span><span class="etag emea">EMEA</span><span class="etag apac">APAC</span></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── PLATFORM ── -->
+<div id="panel-platform" class="panel">
+
+  <!-- WORKFLOW — MIS as spine -->
+  <div style="margin-bottom:36px;">
+    <div class="sec-label" style="margin-bottom:20px;">How a Print Shop Runs — &amp; Where the Platform Extends It</div>
+
+    <!-- Stage labels row -->
+    <div style="display:flex;gap:0;margin-bottom:0;padding:0 2px;">
+      <div style="flex:1;text-align:center;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#60a5fa;padding-bottom:8px;">Quote &amp; Order</div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;text-align:center;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#a78bfa;padding-bottom:8px;">Prepress &amp; Design</div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;text-align:center;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--green-lt);padding-bottom:8px;">Production</div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;text-align:center;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#fcd34d;padding-bottom:8px;">Fulfillment &amp; Shipping</div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;text-align:center;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#fb923c;padding-bottom:8px;">Marketing</div>
+    </div>
+
+    <!-- MIS spine bar -->
+    <div style="background:linear-gradient(90deg,rgba(30,137,80,0.15) 0%,rgba(37,168,98,0.5) 30%,rgba(55,200,120,0.65) 50%,rgba(37,168,98,0.5) 70%,rgba(30,137,80,0.15) 100%);border:1px solid rgba(37,168,98,0.5);border-radius:10px;height:44px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(37,168,98,0.2);">
+      <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#fff;">MIS — The Operational Spine</span>
+    </div>
+
+    <!-- connector dots -->
+    <div style="display:flex;gap:0;height:14px;padding:0 2px;margin-top:0;">
+      <div style="flex:1;display:flex;justify-content:center;align-items:flex-start;"><div style="width:1px;height:100%;background:rgba(139,92,246,0.4);"></div></div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;justify-content:center;align-items:flex-start;"><div style="width:1px;height:100%;background:rgba(139,92,246,0.4);"></div></div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;justify-content:center;align-items:flex-start;"><div style="width:1px;height:100%;background:rgba(139,92,246,0.4);"></div></div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;justify-content:center;align-items:flex-start;"><div style="width:1px;height:100%;background:rgba(139,92,246,0.4);"></div></div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;justify-content:center;align-items:flex-start;"><div style="width:1px;height:100%;background:rgba(139,92,246,0.4);"></div></div>
+    </div>
+
+    <!-- Point solutions row -->
+    <div style="display:flex;gap:0;align-items:flex-start;padding:0 2px;">
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">eCommerce Storefront</div>
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Advanced Estimating</div>
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">CRM &amp; Sales</div>
+      </div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Variable Data Print</div>
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Layout &amp; Imposition</div>
+      </div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Production Scheduling</div>
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Data Collection</div>
+      </div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Fulfillment</div>
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Shipping Automation</div>
+      </div>
+      <div style="flex:0 0 18px;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <div style="font-size:8.5px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 10px;color:#c4b5fd;white-space:nowrap;">Cross-Channel Marketing</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MATRIX 1 — Suites × Regions + Verticals + Point Solutions (one table) -->
+  <div class="matrix-block">
+    <div class="sec-label" style="margin-bottom:8px;">Multi-Tier Platform</div>
+    <div style="display:flex;gap:20px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+      <div style="font-size:11px;color:var(--text);display:flex;align-items:center;gap:5px;"><span style="color:var(--green-lt);font-size:15px;line-height:1;">●</span> Leads</div>
+      <div style="font-size:11px;color:var(--text);display:flex;align-items:center;gap:5px;"><span style="color:var(--blue-lt);font-size:12px;font-weight:700;">✓</span> Also serves</div>
+      <div style="font-size:11px;color:var(--text);display:flex;align-items:center;gap:5px;"><span style="color:#a78bfa;font-size:13px;font-weight:700;">◆</span> Available</div>
+      <div style="font-size:11px;color:#f97316;font-weight:700;">⚠ Acquired overlap</div>
+    </div>
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th class="row-h" rowspan="2">Suite — MIS inside</th>
+            <th colspan="3" style="background:rgba(37,99,235,0.18);color:#93c5fd;border-bottom:2px solid #3b82f6;">Regions</th>
+            <th colspan="5" style="background:rgba(30,137,80,0.12);color:var(--green-lt);border-bottom:2px solid var(--green);">Verticals</th>
+            <th colspan="10" style="background:rgba(139,92,246,0.12);color:#c4b5fd;border-bottom:2px solid #8b5cf6;">Point Solutions</th>
+          </tr>
+          <tr>
+            <th style="background:rgba(37,99,235,0.1);">NA</th>
+            <th style="background:rgba(37,99,235,0.1);">EMEA</th>
+            <th style="background:rgba(37,99,235,0.1);">APAC</th>
+            <th style="background:rgba(30,137,80,0.07);">Comm<br>Print</th>
+            <th style="background:rgba(30,137,80,0.07);">Sign &amp;<br>Display</th>
+            <th style="background:rgba(30,137,80,0.07);">Mailing</th>
+            <th style="background:rgba(30,137,80,0.07);">Pub &amp;<br>Book</th>
+            <th style="background:rgba(30,137,80,0.07);">Digital &amp;<br>Franchise</th>
+            <th style="background:rgba(139,92,246,0.07);">eComm<br>Storefront</th>
+            <th style="background:rgba(139,92,246,0.07);">Cross-Ch<br>Mktg</th>
+            <th style="background:rgba(139,92,246,0.07);">Variable<br>Data</th>
+            <th style="background:rgba(139,92,246,0.07);">Adv<br>Estimating</th>
+            <th style="background:rgba(139,92,246,0.07);">Prod<br>Sched</th>
+            <th style="background:rgba(139,92,246,0.07);">Data<br>Collection</th>
+            <th style="background:rgba(139,92,246,0.07);">Layout &amp;<br>Imposition</th>
+            <th style="background:rgba(139,92,246,0.07);">Shipping<br>Auto</th>
+            <th style="background:rgba(139,92,246,0.07);">Fulfill-<br>ment</th>
+            <th style="background:rgba(139,92,246,0.07);">CRM &amp;<br>Sales</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="tier-header"><td colspan="18">Enterprise / Large Commercial &amp; Specialized</td></tr>
+          <tr>
+            <td class="label">Enterprise Commercial Suite<span class="suite-mis">Enterprise Commercial MIS</span></td>
+            <td><span class="primary">●</span></td><td></td><td></td>
+            <td><span class="primary">●</span></td><td><span class="check">✓</span></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td></td><td><span class="avail">◆</span></td><td></td>
+          </tr>
+          <tr>
+            <td class="label">Enterprise Mailing Suite<span class="suite-mis">Enterprise Mailing MIS</span></td>
+            <td><span class="primary">●</span></td><td><span class="check">✓</span></td><td></td>
+            <td></td><td></td><td><span class="primary">●</span></td><td></td><td></td>
+            <td></td><td></td><td></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td class="label">Publication Suite<span class="suite-mis">Publication MIS</span></td>
+            <td><span class="primary">●</span></td><td><span class="check">✓</span></td><td><span class="check">✓</span></td>
+            <td></td><td></td><td></td><td><span class="primary">●</span></td><td></td>
+            <td><span class="avail">◆</span></td><td></td><td></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td></td><td></td><td><span class="avail">◆</span></td>
+          </tr>
+          <tr class="tier-header"><td colspan="18">Midmarket / SMB &nbsp;<span style="color:#f97316;font-size:9px;font-weight:700;text-transform:none;letter-spacing:0;">⚠ acquired products serving overlapping segments — PMM defined where each leads</span></td></tr>
+          <tr>
+            <td class="label">Midmarket Print Suite<span class="suite-mis">Midmarket Print MIS A (leads NA) · Midmarket Print MIS B (leads EMEA)</span></td>
+            <td><span class="primary">●</span></td><td><span class="primary">●</span></td><td><span class="check">✓</span></td>
+            <td><span class="primary">●</span></td><td><span class="primary">●</span></td><td></td><td></td><td><span class="check">✓</span></td>
+            <td><span class="avail">◆</span></td><td></td><td></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td>
+          </tr>
+          <tr class="tier-header"><td colspan="18">Entry-Level / Small Business</td></tr>
+          <tr>
+            <td class="label">Quick Print Suite<span class="suite-mis">Quick Print MIS · Midmarket Cloud MIS</span></td>
+            <td><span class="primary">●</span></td><td><span class="check">✓</span></td><td><span class="primary">●</span></td>
+            <td><span class="check">✓</span></td><td></td><td></td><td></td><td><span class="primary">●</span></td>
+            <td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td></td><td></td><td></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td><td><span class="avail">◆</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+</div>
+
+<!-- ── WHERE I CONTRIBUTED ── -->
+<div id="panel-pmm" class="panel">
+  <div class="pmm-row1">
+    <div class="ctx-card c-green">
+      <h3>Platform Narrative</h3>
+      <ul>
+        <li>Built a <strong>unified story across 20+ acquired products</strong> — from scratch, across 3 regions, with no inherited playbook, connecting product, sales, CS, and PS</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-blue">
+      <h3>Sales Enablement</h3>
+      <ul>
+        <li>Built the tools, narratives, and training that gave sales a <strong>consistent way to sell a complex, multi-product platform</strong> across segments, tiers, and regions</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-orange">
+      <h3>Competitive Positioning</h3>
+      <ul>
+        <li>Positioned the platform <strong>against competitors</strong> — and mapped overlapping acquired products to define where each wins and why</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-amber">
+      <h3>AI Positioning</h3>
+      <ul>
+        <li>Building a <strong>consistent AI strategy across the platform</strong> — same brand direction, aligned functionality, introduced across product lines</li>
+      </ul>
+    </div>
+  </div>
+  <div class="pmm-row2">
+    <div class="ctx-card c-blue">
+      <h3>Product Launches</h3>
+      <ul>
+        <li>Ran <strong>tiered releases and brand-new product launches</strong> — building a repeatable launch process across teams that each operated differently</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-orange">
+      <h3>Product Modernization &amp; End of Life</h3>
+      <ul>
+        <li><strong>Migration strategy, end-of-life planning, and customer communication</strong> as legacy products were retired and replaced — managing churn risk through every transition</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-amber">
+      <h3>Cross-Sell &amp; Expansion</h3>
+      <ul>
+        <li>Grew revenue within existing accounts through <strong>the platform story and point solution add-ons</strong> — turning single-product customers into platform customers</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-green">
+      <h3>Regional Campaigns</h3>
+      <ul>
+        <li>Drove <strong>market-specific campaign strategy across NA, EMEA, and APAC</strong> — localized proof points and competitive context built for each market's readiness</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ── MARKET ENTRY ── -->
+<div id="panel-market" class="panel">
+  <p style="font-size:12px;color:var(--muted);margin-bottom:18px;font-style:italic;">Learnings from operating across markets at different stages of maturity, trust, and readiness.</p>
+  <div class="four-col">
+    <div class="ctx-card c-green">
+      <h3>The Platform Story Follows Trust</h3>
+      <ul>
+        <li>You can't open with the <strong>full platform narrative</strong> in a market where individual products aren't yet trusted</li>
+        <li>The <strong>wedge product wins first</strong> — platform expands from there</li>
+        <li><strong>Sequencing the narrative</strong> is as important as the narrative itself</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-orange">
+      <h3>When You Move Before a Market Is Ready</h3>
+      <ul>
+        <li><strong>Early reputational damage is the hardest to undo</strong> — recovery runs alongside growth campaigns</li>
+        <li>Messaging from mature markets applied wholesale <strong>misses local proof points</strong></li>
+        <li><strong>Local discovery before any positioning is finalized</strong> — even when the timeline is tight</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-blue">
+      <h3>What Actually Unlocks Market Access</h3>
+      <ul>
+        <li><strong>Partnerships and cooperative purchasing</strong> bypass the longest procurement cycles</li>
+        <li>Acquired brands carry trust that <strong>cold-launch never earns in year one</strong></li>
+        <li><strong>Local proof points beat global case studies</strong> in any early-stage market</li>
+      </ul>
+    </div>
+    <div class="ctx-card c-amber">
+      <h3>What I Map First in Any New Market</h3>
+      <ul>
+        <li><strong>Who already has trust</strong> — and can we partner with or activate it before building our own?</li>
+        <li>What's the real <strong>procurement timeline</strong> — does our GTM model account for it?</li>
+        <li><strong>Where does the first proof point come from</strong> — you can't scale before you have one that's credible here</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+function showTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>
